@@ -1,0 +1,64 @@
+name: Render Mizuho 2005 Short
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Select Render Mode'
+        required: true
+        default: 'CheckFrames'
+        type: choice
+        options:
+          - CheckFrames
+          - Preview
+          - Video
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Telugu & Noto Fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fonts-noto-core fonts-noto-ui-core
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Render CheckFrames (6 Key Stills)
+        if: ${{ github.event.inputs.mode == 'CheckFrames' }}
+        run: |
+          mkdir -p out/frames
+          npx remotion still src/index.ts MizuhoShort out/frames/01_hook.png --frame=90
+          npx remotion still src/index.ts MizuhoShort out/frames/02_typo.png --frame=380
+          npx remotion still src/index.ts MizuhoShort out/frames/03_math_41x.png --frame=680
+          npx remotion still src/index.ts MizuhoShort out/frames/04_cancel_crash.png --frame=960
+          npx remotion still src/index.ts MizuhoShort out/frames/05_fallout.png --frame=1160
+          npx remotion still src/index.ts MizuhoShort out/frames/06_full_video_cta.png --frame=1290
+
+      - name: Render Preview (Fast Low-Res MP4)
+        if: ${{ github.event.inputs.mode == 'Preview' }}
+        run: |
+          mkdir -p out
+          npx remotion render src/index.ts MizuhoShort out/mizuho_short_preview.mp4 --codec=h264 --scale=0.5 --crf=30
+
+      - name: Render Full HD Video (1080x1920 MP4)
+        if: ${{ github.event.inputs.mode == 'Video' }}
+        run: |
+          mkdir -p out
+          npx remotion render src/index.ts MizuhoShort out/mizuho_short_hd.mp4 --codec=h264 --crf=18
+
+      - name: Upload Output Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mizuho-short-${{ github.event.inputs.mode }}
+          path: out/
