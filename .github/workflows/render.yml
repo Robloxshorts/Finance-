@@ -21,6 +21,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Unzip Project
+        run: unzip -o mizuho_2005_short_remotion.zip -x ".github/*"
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
