@@ -22,7 +22,10 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Unzip Project
-        run: unzip -o mizuho_2005_short_remotion.zip -x ".github/*"
+        run: |
+          ZIP_FILE=$(ls -t *.zip | head -n 1)
+          echo "Unzipping: $ZIP_FILE"
+          unzip -o "$ZIP_FILE" -x ".github/*"
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -41,12 +44,12 @@ jobs:
         if: ${{ github.event.inputs.mode == 'CheckFrames' }}
         run: |
           mkdir -p out/frames
-          npx remotion still src/index.ts MizuhoShort out/frames/01_hook.png --frame=90
-          npx remotion still src/index.ts MizuhoShort out/frames/02_typo.png --frame=380
-          npx remotion still src/index.ts MizuhoShort out/frames/03_math_41x.png --frame=680
-          npx remotion still src/index.ts MizuhoShort out/frames/04_cancel_crash.png --frame=960
-          npx remotion still src/index.ts MizuhoShort out/frames/05_fallout.png --frame=1160
-          npx remotion still src/index.ts MizuhoShort out/frames/06_full_video_cta.png --frame=1290
+          npx remotion still src/index.ts MizuhoShort out/frames/01_hook.png --frame=315
+          npx remotion still src/index.ts MizuhoShort out/frames/02_typo.png --frame=920
+          npx remotion still src/index.ts MizuhoShort out/frames/03_math_41x.png --frame=1370
+          npx remotion still src/index.ts MizuhoShort out/frames/04_cancel_crash.png --frame=1780
+          npx remotion still src/index.ts MizuhoShort out/frames/05_fallout.png --frame=2120
+          npx remotion still src/index.ts MizuhoShort out/frames/06_full_video_cta.png --frame=2400
 
       - name: Render Preview (Fast Low-Res MP4)
         if: ${{ github.event.inputs.mode == 'Preview' }}
