@@ -1,4 +1,4 @@
-name: Render Mizuho 2005 Short
+name: Render Bunny Kaala Full Video (16:9)
 
 on:
   workflow_dispatch:
@@ -16,14 +16,15 @@ on:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Unzip Project
+      - name: Unzip Latest Full Video Project
         run: |
-          ZIP_FILE=$(ls -t *.zip | head -n 1)
+          ZIP_FILE=$(ls -t *full*.zip 2>/dev/null | head -n 1)
+          if [ -z "$ZIP_FILE" ]; then ZIP_FILE=$(ls -t *.zip | head -n 1); fi
           echo "Unzipping: $ZIP_FILE"
           unzip -o "$ZIP_FILE" -x ".github/*"
 
@@ -40,31 +41,33 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Render CheckFrames (6 Key Stills)
+      - name: Render CheckFrames (8 Key 16:9 Stills)
         if: ${{ github.event.inputs.mode == 'CheckFrames' }}
         run: |
           mkdir -p out/frames
-          npx remotion still src/index.ts MizuhoShort out/frames/01_hook.png --frame=315
-          npx remotion still src/index.ts MizuhoShort out/frames/02_typo.png --frame=920
-          npx remotion still src/index.ts MizuhoShort out/frames/03_math_41x.png --frame=1370
-          npx remotion still src/index.ts MizuhoShort out/frames/04_cancel_crash.png --frame=1780
-          npx remotion still src/index.ts MizuhoShort out/frames/05_fallout.png --frame=2120
-          npx remotion still src/index.ts MizuhoShort out/frames/06_full_video_cta.png --frame=2400
+          npx remotion still src/index.ts MizuhoFullVideo out/frames/01_hook_burn.png --frame=520
+          npx remotion still src/index.ts MizuhoFullVideo out/frames/02_bunny_kaala_intro.png --frame=1150
+          npx remotion still src/index.ts MizuhoFullVideo out/frames/03_morning_ipo.png --frame=1550
+          npx remotion still src/index.ts MizuhoFullVideo out/frames/04_typo_swap.png --frame=2960
+          npx remotion still src/index.ts MizuhoFullVideo out/frames/05_math_41x.png --frame=3840
+          npx remotion still src/index.ts MizuhoFullVideo out/frames/06_morgan_stanley.png --frame=4120
+          npx remotion still src/index.ts MizuhoFullVideo out/frames/07_court_verdict.png --frame=6180
+          npx remotion still src/index.ts MizuhoFullVideo out/frames/08_outro.png --frame=7050
 
-      - name: Render Preview (Fast Low-Res MP4)
+      - name: Render Preview (Fast 720p MP4)
         if: ${{ github.event.inputs.mode == 'Preview' }}
         run: |
           mkdir -p out
-          npx remotion render src/index.ts MizuhoShort out/mizuho_short_preview.mp4 --codec=h264 --scale=0.5 --crf=30
+          npx remotion render src/index.ts MizuhoFullVideo out/bunny_kaala_mizuho_preview.mp4 --codec=h264 --scale=0.5 --crf=30
 
-      - name: Render Full HD Video (1080x1920 MP4)
+      - name: Render Full HD 1080p Video (1920x1080 MP4)
         if: ${{ github.event.inputs.mode == 'Video' }}
         run: |
           mkdir -p out
-          npx remotion render src/index.ts MizuhoShort out/mizuho_short_hd.mp4 --codec=h264 --crf=18
+          npx remotion render src/index.ts MizuhoFullVideo out/bunny_kaala_mizuho_full_hd.mp4 --codec=h264 --crf=20
 
       - name: Upload Output Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: mizuho-short-${{ github.event.inputs.mode }}
+          name: bunny-kaala-full-${{ github.event.inputs.mode }}
           path: out/
