@@ -1,73 +1,69 @@
-name: Render Bunny Kaala Full Video (16:9)
+name: Render Bunny Kaala - Jacob Diamond Full Video
 
 on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'Select Render Mode'
+        description: 'Select Render Mode (CheckFrames = 10 stills in 2m, Preview = 720p, Video = 1080p HD)'
         required: true
-        default: 'CheckFrames'
+        default: 'Video'
         type: choice
         options:
-          - CheckFrames
-          - Preview
           - Video
+          - Preview
+          - CheckFrames
 
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 95
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: Unzip Latest Full Video Project
-        run: |
-          ZIP_FILE=$(ls -t *full*.zip 2>/dev/null | head -n 1)
-          if [ -z "$ZIP_FILE" ]; then ZIP_FILE=$(ls -t *.zip | head -n 1); fi
-          echo "Unzipping: $ZIP_FILE"
-          unzip -o "$ZIP_FILE" -x ".github/*"
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '20'
 
-      - name: Install Telugu & Noto Fonts
+      - name: Install Telugu & Emoji Fonts + FFmpeg
         run: |
-          sudo apt-get update
-          sudo apt-get install -y fonts-noto-core fonts-noto-ui-core
+          sudo apt-get update -y
+          sudo apt-get install -y fonts-noto-core fonts-noto-color-emoji ffmpeg unzip
 
-      - name: Install dependencies
-        run: npm install
-
-      - name: Render CheckFrames (8 Key 16:9 Stills)
-        if: ${{ github.event.inputs.mode == 'CheckFrames' }}
+      - name: Unzip Jacob Diamond Project (Mobile-Safe Auto-Detect)
         run: |
-          mkdir -p out/frames
-          npx remotion still src/index.ts MizuhoFullVideo out/frames/01_hook_burn.png --frame=520
-          npx remotion still src/index.ts MizuhoFullVideo out/frames/02_bunny_kaala_intro.png --frame=1150
-          npx remotion still src/index.ts MizuhoFullVideo out/frames/03_morning_ipo.png --frame=1550
-          npx remotion still src/index.ts MizuhoFullVideo out/frames/04_typo_swap.png --frame=2960
-          npx remotion still src/index.ts MizuhoFullVideo out/frames/05_math_41x.png --frame=3840
-          npx remotion still src/index.ts MizuhoFullVideo out/frames/06_morgan_stanley.png --frame=4120
-          npx remotion still src/index.ts MizuhoFullVideo out/frames/07_court_verdict.png --frame=6180
-          npx remotion still src/index.ts MizuhoFullVideo out/frames/08_outro.png --frame=7050
+          ZIP_FILE=$(ls -t *jacob*.zip 2>/dev/null | head -n 1)
+          if [ -z "$ZIP_FILE" ]; then
+            ZIP_FILE=$(ls -t *.zip 2>/dev/null | head -n 1)
+          fi
+          echo "Using zip file: $ZIP_FILE"
+          mkdir -p project_build
+          unzip -o "$ZIP_FILE" -d project_build
 
-      - name: Render Preview (Fast 720p MP4)
-        if: ${{ github.event.inputs.mode == 'Preview' }}
+      - name: Install Remotion Dependencies
+        working-directory: project_build
+        run: npm install --legacy-peer-deps
+
+      - name: Render Selected Mode
+        working-directory: project_build
         run: |
           mkdir -p out
-          npx remotion render src/index.ts MizuhoFullVideo out/bunny_kaala_mizuho_preview.mp4 --codec=h264 --scale=0.5 --crf=30
+          MODE="${{ github.event.inputs.mode }}"
+          if [ "$MODE" = "CheckFrames" ]; then
+            for F in 20 150 650 1800 3300 4700 6600 8400 10500 12450; do
+              npx remotion still src/index.ts JacobDiamondFull out/frame_${F}.png --frame=${F}
+            done
+          elif [ "$MODE" = "Preview" ]; then
+            npx remotion render src/index.ts JacobDiamondFull out/bunny_kaala_jacob_diamond_720p.mp4 --scale=0.6667 --crf=26 --concurrency=4
+          else
+            npx remotion render src/index.ts JacobDiamondFull out/bunny_kaala_jacob_diamond_1080p.mp4 --crf=20 --concurrency=4
+          fi
 
-      - name: Render Full HD 1080p Video (1920x1080 MP4)
-        if: ${{ github.event.inputs.mode == 'Video' }}
-        run: |
-          mkdir -p out
-          npx remotion render src/index.ts MizuhoFullVideo out/bunny_kaala_mizuho_full_hd.mp4 --codec=h264 --crf=20
-
-      - name: Upload Output Artifact
+      - name: Upload Rendered Output
         uses: actions/upload-artifact@v4
         with:
-          name: bunny-kaala-full-${{ github.event.inputs.mode }}
-          path: out/
+          name: bunny-kaala-jacob-diamond-${{ github.event.inputs.mode }}
+          path: project_build/out/
+          retention-days: 14
